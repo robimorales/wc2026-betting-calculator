@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="bg" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Световно 2026 — Betting Calculator Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root,[data-theme="light"]{
+      --bg:#f6f4ef;--surface:#fcfbf8;--surface2:#f0ede6;--surface3:#e7e2d8;--line:#d5d0c7;--text:#1f1d19;--muted:#6e6a62;--primary:#01696f;--primary-2:#0d4c51;--accent:#0f7d84;--success:#437a22;--warning:#9d5a18;--error:#a12c7b;
+      --shadow-sm:0 6px 18px rgba(0,0,0,.06);--shadow-md:0 18px 40px rgba(0,0,0,.09);--radius:18px;--radius-sm:12px;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;
+    }
+    [data-theme="dark"]{
+      --bg:#141311;--surface:#1d1b18;--surface2:#26231f;--surface3:#302b25;--line:#3b352e;--text:#f3ede2;--muted:#b2aa9d;--primary:#4f98a3;--primary-2:#6eb8c2;--accent:#89d0d8;--success:#90c86a;--warning:#df9d68;--error:#df81ba;
+      --shadow-sm:0 8px 22px rgba(0,0,0,.24);--shadow-md:0 22px 48px rgba(0,0,0,.38);
+    }
+    *{box-sizing:border-box} html,body{margin:0;padding:0} body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    .app{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+    .sidebar{background:var(--surface);border-right:1px solid var(--line);padding:1.25rem;position:sticky;top:0;height:100vh;overflow:auto}
+    .main{display:grid;grid-template-rows:auto 1fr;min-width:0}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%, transparent);backdrop-filter:blur(10px);position:sticky;top:0;z-index:10}
+    .content{padding:1.25rem;display:grid;grid-template-columns:1.15fr .85fr;gap:1.25rem;align-items:start}
+    .stack{display:grid;gap:1.25rem}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+    .card .inner{padding:1.1rem}
+    .brand{display:flex;gap:.9rem;align-items:center}
+    .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--primary-2));display:grid;place-items:center;color:white;font-weight:800}
+    h1,h2,h3,p{margin:0}.eyebrow{display:inline-flex;align-items:center;gap:.45rem;padding:.35rem .6rem;border-radius:999px;background:color-mix(in srgb,var(--primary) 12%, var(--surface));color:var(--primary);font-size:.76rem;font-weight:800;border:1px solid var(--line)}
+    .title{font-size:1.5rem;font-weight:800;margin:.5rem 0 .35rem}.muted{color:var(--muted)}
+    .toolbar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+    .btn{border:1px solid var(--line);background:var(--surface2);color:var(--text);padding:.8rem .95rem;border-radius:14px;cursor:pointer;font-weight:700;min-height:44px}
+    .btn.primary{background:var(--primary);border-color:var(--primary);color:white}.btn.ghost{background:transparent}.btn.active{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--primary) 60%, white)}
+    .theme-toggle{width:44px;height:44px;border-radius:999px}
+    .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+    .metric{padding:1rem;border-radius:16px;background:var(--surface2);border:1px solid var(--line)} .metric .k{font-size:.8rem;color:var(--muted);margin-bottom:.35rem}.metric .v{font-size:1.35rem;font-weight:800}
+    label{display:block;font-size:.84rem;font-weight:700;margin:0 0 .45rem} input,select{width:100%;padding:.85rem .95rem;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:.95rem}
+    input[readonly]{background:var(--surface2);cursor:not-allowed}
+    .field{margin-bottom:.9rem}.section-title{font-size:1rem;font-weight:800;margin-bottom:.75rem}
+    .market-switch{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.market-btn{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:.85rem .5rem;cursor:pointer;font-weight:800}.market-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .table-shell{overflow:auto;border:1px solid var(--line);border-radius:16px;max-height:560px}.table-shell.tall{max-height:760px}
+    table{width:100%;border-collapse:collapse;font-size:.86rem} th,td{padding:.85rem .8rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{position:sticky;top:0;background:var(--surface2);z-index:1}
+    tr.clickable{cursor:pointer} tr.clickable:hover{background:color-mix(in srgb,var(--primary) 9%, transparent)} tr.active{background:color-mix(in srgb,var(--primary) 16%, transparent)}
+    .mono{font-family:'IBM Plex Mono',monospace}.status-row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem}.pill{padding:.4rem .7rem;border-radius:999px;background:var(--surface2);border:1px solid var(--line);font-size:.76rem;font-weight:700}
+    .book-card{padding:1rem;border-radius:16px;background:var(--surface2);border:1px solid var(--line)} .book-head{display:flex;justify-content:space-between;gap:.8rem;align-items:center;margin-bottom:.6rem}
+    .scorebar{height:8px;background:var(--surface3);border-radius:999px;overflow:hidden}.scorebar span{display:block;height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:999px}
+    .empty{padding:2rem;text-align:center;color:var(--muted)}
+    .footer-note{font-size:.82rem;color:var(--muted)}
+    @media (max-width:1280px){.content{grid-template-columns:1fr}.grid-4{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:980px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--line)}.topbar{position:relative}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">26</div>
+      <div>
+        <div class="eyebrow">Betting Calculator Pro</div>
+        <div style="font-size:1.05rem;font-weight:800;margin-top:.45rem">Product версия</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1rem"><div class="inner">
+      <div class="section-title">Филтри</div>
+      <div class="field"><label for="filterStage">Фаза</label><select id="filterStage"></select></div>
+      <div class="field"><label for="filterGroup">Група</label><select id="filterGroup"></select></div>
+      <div class="field"><label for="filterCity">Град</label><select id="filterCity"></select></div>
+      <div class="field"><label for="searchBox">Търсене</label><input id="searchBox" type="search" placeholder="Отбор, град, фаза, мач #"></div>
+      <div class="toolbar">
+        <button class="btn ghost" id="resetFilters">Нулирай</button>
+        <button class="btn" id="refreshBtn">Обнови odds</button>
+      </div>
+    </div></div>
+
+    <div class="card" style="margin-top:1rem"><div class="inner">
+      <div class="section-title">Калкулатор</div>
+      <div class="field"><label for="matchSelect">Мач</label><select id="matchSelect"></select></div>
+      <div class="field"><label for="stakeInput">Сума на залога</label><input id="stakeInput" type="number" min="0" step="0.01" value="100"></div>
+      <div class="field"><label>Пазар</label><div class="market-switch"><button class="market-btn active" data-market="1">1</button><button class="market-btn" data-market="X">X</button><button class="market-btn" data-market="2">2</button></div></div>
+      <div class="field"><label for="lockedOdd">Заключен коефициент</label><input id="lockedOdd" readonly></div>
+      <div class="field"><label for="probabilityField">Вероятност</label><input id="probabilityField" readonly></div>
+      <div class="field"><label for="bookmakerField">Bookmakers</label><input id="bookmakerField" readonly></div>
+      <div class="footer-note">Коефициентът е read-only и се сменя автоматично според избрания 1/X/2 пазар и live feed.</div>
+    </div></div>
+  </aside>
+
+  <section class="main">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">World Cup 2026 • 104 мача</div>
+        <div class="title">Odds dashboard с bookmaker breakdown и export</div>
+        <div class="muted">Филтрирай по група, фаза и град, сравнявай средни odds и експортирай селекцията в CSV или XLSX.</div>
+        <div class="status-row">
+          <span class="pill" id="apiStatus">API: свързване...</span>
+          <span class="pill" id="updateStatus">Обновяване: —</span>
+          <span class="pill" id="rowsStatus">Редове: 0</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="exportCsvBtn">Export CSV</button>
+        <button class="btn primary" id="exportXlsxBtn">Export Excel</button>
+        <button class="btn theme-toggle" id="themeToggle" aria-label="Смени тема">🌙</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="stack">
+        <div class="card"><div class="inner">
+          <div class="grid-4">
+            <div class="metric"><div class="k">Видими мачове</div><div class="v" id="visibleMatches">0</div></div>
+            <div class="metric"><div class="k">Среден 1 odds</div><div class="v mono" id="avg1">—</div></div>
+            <div class="metric"><div class="k">Среден X odds</div><div class="v mono" id="avgX">—</div></div>
+            <div class="metric"><div class="k">Среден 2 odds</div><div class="v mono" id="avg2">—</div></div>
+          </div>
+        </div></div>
+
+        <div class="card"><div class="inner">
+          <div class="section-title">Избран мач</div>
+          <div class="grid-3">
+            <div class="metric"><div class="k">Домакин</div><div class="v" id="selHome">—</div></div>
+            <div class="metric"><div class="k">Равен</div><div class="v mono" id="selDraw">—</div></div>
+            <div class="metric"><div class="k">Гост</div><div class="v" id="selAway">—</div></div>
+          </div>
+          <div class="grid-3" style="margin-top:1rem">
+            <div class="metric"><div class="k">Нетна печалба</div><div class="v" id="netProfit">—</div></div>
+            <div class="metric"><div class="k">ROI</div><div class="v" id="roi">—</div></div>
+            <div class="metric"><div class="k">EV</div><div class="v" id="ev">—</div></div>
+          </div>
+          <div class="grid-3" style="margin-top:1rem">
+            <div class="metric"><div class="k">Обща възвръщаемост</div><div class="v" id="totalReturn">—</div></div>
+            <div class="metric"><div class="k">Вероятност</div><div class="v" id="hitProb">—</div></div>
+            <div class="metric"><div class="k">Метод</div><div class="v" id="probMethod" style="font-size:.95rem">—</div></div>
+          </div>
+          <div class="footer-note" id="selectedMeta" style="margin-top:1rem">—</div>
+        </div></div>
+
+        <div class="card"><div class="inner">
+          <div class="section-title">Турнирен списък</div>
+          <div class="table-shell tall">
+            <table id="matchesTable">
+              <thead><tr><th>#</th><th>Фаза</th><th>Група</th><th>Мач</th><th>Град</th><th>1</th><th>X</th><th>2</th><th>Bookmakers</th></tr></thead>
+              <tbody id="matchesBody"></tbody>
+            </table>
+          </div>
+        </div></div>
+      </div>
+
+      <div class="stack">
+        <div class="card"><div class="inner">
+          <div class="section-title">Bookmaker breakdown</div>
+          <div class="footer-note" style="margin-bottom:.9rem">Показва детайлните h2h котировки на върнатите букмейкъри за избрания мач и маркира най-добрата цена за текущия пазар.</div>
+          <div id="bookmakersPanel" class="stack"></div>
+        </div></div>
+
+        <div class="card"><div class="inner">
+          <div class="section-title">Агрегирани бележки</div>
+          <div class="footer-note">Откриващият мач използва историческа вероятност от opener резултатите на домакините на световни първенства. За останалите мачове вероятността се извежда имплицитно от заключения odds. Odds feed-ът на The Odds API връща live и upcoming събития с bookmaker odds за зададен sport key и markets параметър. [17][18]</div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const SPORT_KEY = 'soccer_fifa_world_cup';
+const PROXY_BASE = window.WC_PROXY_BASE || '/api/odds';
+const REFRESH_MS = 60000;
+const openerProb = { '1': 0.70, 'X': 0.30, '2': 0.00 };
+const matches = [
+  {id:1,stage:'Групова фаза',group:'A',home:'Mexico',away:'South Africa',date:'2026-06-11T20:00:00Z',city:'Mexico City',venue:'Estadio Azteca',displayDate:'11 Jun 2026 15:00 local',isOpening:true},
+  {id:2,stage:'Групова фаза',group:'A',home:'South Korea',away:'Czechia',date:'2026-06-12T03:00:00Z',city:'Guadalajara',venue:'Estadio Akron',displayDate:'11 Jun 2026 20:00 local'},
+  {id:3,stage:'Групова фаза',group:'B',home:'Canada',away:'Bosnia and Herzegovina',date:'2026-06-12T19:00:00Z',city:'Toronto',venue:'BMO Field',displayDate:'12 Jun 2026 15:00 local'},
+  {id:4,stage:'Групова фаза',group:'D',home:'USA',away:'Paraguay',date:'2026-06-13T01:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'12 Jun 2026 18:00 local'},
+  {id:5,stage:'Групова фаза',group:'C',home:'Haiti',away:'Scotland',date:'2026-06-14T01:00:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'13 Jun 2026 21:00 local'},
+  {id:6,stage:'Групова фаза',group:'D',home:'Australia',away:'Türkiye',date:'2026-06-14T04:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'13 Jun 2026 21:00 local'},
+  {id:7,stage:'Групова фаза',group:'C',home:'Brazil',away:'Morocco',date:'2026-06-13T22:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'13 Jun 2026 18:00 local'},
+  {id:8,stage:'Групова фаза',group:'B',home:'Qatar',away:'Switzerland',date:'2026-06-13T19:00:00Z',city:'San Francisco Bay Area',venue:"Levi's Stadium",displayDate:'13 Jun 2026 12:00 local'},
+  {id:9,stage:'Групова фаза',group:'E',home:'Ivory Coast',away:'Ecuador',date:'2026-06-14T23:00:00Z',city:'Philadelphia',venue:'Lincoln Financial Field',displayDate:'14 Jun 2026 19:00 local'},
+  {id:10,stage:'Групова фаза',group:'E',home:'Germany',away:'Curaçao',date:'2026-06-14T17:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'14 Jun 2026 12:00 local'},
+  {id:11,stage:'Групова фаза',group:'F',home:'Netherlands',away:'Japan',date:'2026-06-14T20:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'14 Jun 2026 15:00 local'},
+  {id:12,stage:'Групова фаза',group:'F',home:'Sweden',away:'Tunisia',date:'2026-06-15T02:00:00Z',city:'Monterrey',venue:'Estadio BBVA',displayDate:'14 Jun 2026 20:00 local'},
+  {id:13,stage:'Групова фаза',group:'H',home:'Saudi Arabia',away:'Uruguay',date:'2026-06-15T22:00:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'15 Jun 2026 18:00 local'},
+  {id:14,stage:'Групова фаза',group:'H',home:'Spain',away:'Cape Verde',date:'2026-06-15T16:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'15 Jun 2026 12:00 local'},
+  {id:15,stage:'Групова фаза',group:'G',home:'Iran',away:'New Zealand',date:'2026-06-16T01:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'15 Jun 2026 18:00 local'},
+  {id:16,stage:'Групова фаза',group:'G',home:'Belgium',away:'Egypt',date:'2026-06-15T19:00:00Z',city:'Seattle',venue:'Lumen Field',displayDate:'15 Jun 2026 12:00 local'},
+  {id:17,stage:'Групова фаза',group:'I',home:'France',away:'Senegal',date:'2026-06-16T19:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'16 Jun 2026 15:00 local'},
+  {id:18,stage:'Групова фаза',group:'I',home:'Iraq',away:'Norway',date:'2026-06-16T22:00:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'16 Jun 2026 18:00 local'},
+  {id:19,stage:'Групова фаза',group:'J',home:'Argentina',away:'Algeria',date:'2026-06-17T00:00:00Z',city:'Kansas City',venue:'Arrowhead Stadium',displayDate:'16 Jun 2026 20:00 local'},
+  {id:20,stage:'Групова фаза',group:'J',home:'Austria',away:'Jordan',date:'2026-06-17T03:00:00Z',city:'San Francisco Bay Area',venue:"Levi's Stadium",displayDate:'16 Jun 2026 20:00 local'},
+  {id:21,stage:'Групова фаза',group:'L',home:'Ghana',away:'Panama',date:'2026-06-17T20:00:00Z',city:'Toronto',venue:'BMO Field',displayDate:'17 Jun 2026 16:00 local'},
+  {id:22,stage:'Групова фаза',group:'L',home:'England',away:'Croatia',date:'2026-06-17T21:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'17 Jun 2026 16:00 local'},
+  {id:23,stage:'Групова фаза',group:'K',home:'Portugal',away:'Congo DR',date:'2026-06-17T18:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'17 Jun 2026 12:00 local'},
+  {id:24,stage:'Групова фаза',group:'K',home:'Uzbekistan',away:'Colombia',date:'2026-06-18T02:00:00Z',city:'Mexico City',venue:'Estadio Azteca',displayDate:'17 Jun 2026 20:00 local'},
+  {id:25,stage:'Групова фаза',group:'A',home:'Czechia',away:'South Africa',date:'2026-06-18T16:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'18 Jun 2026 12:00 local'},
+  {id:26,stage:'Групова фаза',group:'B',home:'Switzerland',away:'Bosnia and Herzegovina',date:'2026-06-18T19:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'18 Jun 2026 12:00 local'},
+  {id:27,stage:'Групова фаза',group:'B',home:'Canada',away:'Qatar',date:'2026-06-18T22:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'18 Jun 2026 15:00 local'},
+  {id:28,stage:'Групова фаза',group:'A',home:'Mexico',away:'South Korea',date:'2026-06-19T03:00:00Z',city:'Guadalajara',venue:'Estadio Akron',displayDate:'18 Jun 2026 21:00 local'},
+  {id:29,stage:'Групова фаза',group:'C',home:'Brazil',away:'Haiti',date:'2026-06-20T01:00:00Z',city:'Philadelphia',venue:'Lincoln Financial Field',displayDate:'19 Jun 2026 21:00 local'},
+  {id:30,stage:'Групова фаза',group:'C',home:'Scotland',away:'Morocco',date:'2026-06-19T22:00:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'19 Jun 2026 18:00 local'},
+  {id:31,stage:'Групова фаза',group:'D',home:'Türkiye',away:'Paraguay',date:'2026-06-20T03:00:00Z',city:'San Francisco Bay Area',venue:"Levi's Stadium",displayDate:'19 Jun 2026 20:00 local'},
+  {id:32,stage:'Групова фаза',group:'D',home:'USA',away:'Australia',date:'2026-06-19T19:00:00Z',city:'Seattle',venue:'Lumen Field',displayDate:'19 Jun 2026 12:00 local'},
+  {id:33,stage:'Групова фаза',group:'E',home:'Germany',away:'Ivory Coast',date:'2026-06-20T20:00:00Z',city:'Toronto',venue:'BMO Field',displayDate:'20 Jun 2026 16:00 local'},
+  {id:34,stage:'Групова фаза',group:'E',home:'Ecuador',away:'Curaçao',date:'2026-06-21T00:00:00Z',city:'Kansas City',venue:'Arrowhead Stadium',displayDate:'20 Jun 2026 19:00 local'},
+  {id:35,stage:'Групова фаза',group:'F',home:'Netherlands',away:'Sweden',date:'2026-06-20T18:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'20 Jun 2026 12:00 local'},
+  {id:36,stage:'Групова фаза',group:'F',home:'Tunisia',away:'Japan',date:'2026-06-21T04:00:00Z',city:'Monterrey',venue:'Estadio BBVA',displayDate:'20 Jun 2026 22:00 local'},
+  {id:37,stage:'Групова фаза',group:'H',home:'Uruguay',away:'Cape Verde',date:'2026-06-21T22:00:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'21 Jun 2026 18:00 local'},
+  {id:38,stage:'Групова фаза',group:'H',home:'Spain',away:'Saudi Arabia',date:'2026-06-21T16:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'21 Jun 2026 12:00 local'},
+  {id:39,stage:'Групова фаза',group:'G',home:'Belgium',away:'Iran',date:'2026-06-21T19:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'21 Jun 2026 12:00 local'},
+  {id:40,stage:'Групова фаза',group:'G',home:'New Zealand',away:'Egypt',date:'2026-06-22T01:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'21 Jun 2026 18:00 local'},
+  {id:41,stage:'Групова фаза',group:'I',home:'Norway',away:'Senegal',date:'2026-06-23T00:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'22 Jun 2026 20:00 local'},
+  {id:42,stage:'Групова фаза',group:'I',home:'France',away:'Iraq',date:'2026-06-22T21:00:00Z',city:'Philadelphia',venue:'Lincoln Financial Field',displayDate:'22 Jun 2026 17:00 local'},
+  {id:43,stage:'Групова фаза',group:'J',home:'Argentina',away:'Austria',date:'2026-06-22T18:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'22 Jun 2026 13:00 local'},
+  {id:44,stage:'Групова фаза',group:'J',home:'Jordan',away:'Algeria',date:'2026-06-23T03:00:00Z',city:'San Francisco Bay Area',venue:"Levi's Stadium",displayDate:'22 Jun 2026 20:00 local'},
+  {id:45,stage:'Групова фаза',group:'L',home:'England',away:'Ghana',date:'2026-06-23T20:00:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'23 Jun 2026 16:00 local'},
+  {id:46,stage:'Групова фаза',group:'L',home:'Panama',away:'Croatia',date:'2026-06-23T23:00:00Z',city:'Toronto',venue:'BMO Field',displayDate:'23 Jun 2026 19:00 local'},
+  {id:47,stage:'Групова фаза',group:'K',home:'Portugal',away:'Uzbekistan',date:'2026-06-23T18:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'23 Jun 2026 12:00 local'},
+  {id:48,stage:'Групова фаза',group:'K',home:'Colombia',away:'Congo DR',date:'2026-06-24T02:00:00Z',city:'Guadalajara',venue:'Estadio Akron',displayDate:'23 Jun 2026 20:00 local'},
+  {id:49,stage:'Групова фаза',group:'C',home:'Scotland',away:'Brazil',date:'2026-06-24T22:00:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'24 Jun 2026 18:00 local'},
+  {id:50,stage:'Групова фаза',group:'C',home:'Morocco',away:'Haiti',date:'2026-06-24T22:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'24 Jun 2026 18:00 local'},
+  {id:51,stage:'Групова фаза',group:'B',home:'Switzerland',away:'Canada',date:'2026-06-24T19:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'24 Jun 2026 12:00 local'},
+  {id:52,stage:'Групова фаза',group:'B',home:'Bosnia and Herzegovina',away:'Qatar',date:'2026-06-24T19:00:00Z',city:'Seattle',venue:'Lumen Field',displayDate:'24 Jun 2026 12:00 local'},
+  {id:53,stage:'Групова фаза',group:'A',home:'Czechia',away:'Mexico',date:'2026-06-25T02:00:00Z',city:'Mexico City',venue:'Estadio Azteca',displayDate:'24 Jun 2026 19:00 local'},
+  {id:54,stage:'Групова фаза',group:'A',home:'South Africa',away:'South Korea',date:'2026-06-25T02:00:00Z',city:'Monterrey',venue:'Estadio BBVA',displayDate:'24 Jun 2026 19:00 local'},
+  {id:55,stage:'Групова фаза',group:'E',home:'Curaçao',away:'Ivory Coast',date:'2026-06-25T20:00:00Z',city:'Philadelphia',venue:'Lincoln Financial Field',displayDate:'25 Jun 2026 16:00 local'},
+  {id:56,stage:'Групова фаза',group:'E',home:'Ecuador',away:'Germany',date:'2026-06-25T20:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'25 Jun 2026 16:00 local'},
+  {id:57,stage:'Групова фаза',group:'F',home:'Japan',away:'Sweden',date:'2026-06-25T23:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'25 Jun 2026 18:00 local'},
+  {id:58,stage:'Групова фаза',group:'F',home:'Tunisia',away:'Netherlands',date:'2026-06-25T23:00:00Z',city:'Kansas City',venue:'Arrowhead Stadium',displayDate:'25 Jun 2026 18:00 local'},
+  {id:59,stage:'Групова фаза',group:'D',home:'Türkiye',away:'USA',date:'2026-06-26T02:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'25 Jun 2026 19:00 local'},
+  {id:60,stage:'Групова фаза',group:'D',home:'Paraguay',away:'Australia',date:'2026-06-26T02:00:00Z',city:'San Francisco Bay Area',venue:"Levi's Stadium",displayDate:'25 Jun 2026 19:00 local'},
+  {id:61,stage:'Групова фаза',group:'I',home:'Norway',away:'France',date:'2026-06-26T19:00:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'26 Jun 2026 15:00 local'},
+  {id:62,stage:'Групова фаза',group:'I',home:'Senegal',away:'Iraq',date:'2026-06-26T19:00:00Z',city:'Toronto',venue:'BMO Field',displayDate:'26 Jun 2026 15:00 local'},
+  {id:63,stage:'Групова фаза',group:'G',home:'Egypt',away:'Iran',date:'2026-06-27T03:00:00Z',city:'Seattle',venue:'Lumen Field',displayDate:'26 Jun 2026 20:00 local'},
+  {id:64,stage:'Групова фаза',group:'G',home:'New Zealand',away:'Belgium',date:'2026-06-27T03:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'26 Jun 2026 20:00 local'},
+  {id:65,stage:'Групова фаза',group:'H',home:'Cape Verde',away:'Saudi Arabia',date:'2026-06-27T00:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'26 Jun 2026 19:00 local'},
+  {id:66,stage:'Групова фаза',group:'H',home:'Uruguay',away:'Spain',date:'2026-06-27T00:00:00Z',city:'Guadalajara',venue:'Estadio Akron',displayDate:'26 Jun 2026 18:00 local'},
+  {id:67,stage:'Групова фаза',group:'L',home:'Panama',away:'England',date:'2026-06-27T21:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'27 Jun 2026 17:00 local'},
+  {id:68,stage:'Групова фаза',group:'L',home:'Croatia',away:'Ghana',date:'2026-06-27T21:00:00Z',city:'Philadelphia',venue:'Lincoln Financial Field',displayDate:'27 Jun 2026 17:00 local'},
+  {id:69,stage:'Групова фаза',group:'J',home:'Algeria',away:'Austria',date:'2026-06-28T02:00:00Z',city:'Kansas City',venue:'Arrowhead Stadium',displayDate:'27 Jun 2026 21:00 local'},
+  {id:70,stage:'Групова фаза',group:'J',home:'Jordan',away:'Argentina',date:'2026-06-28T02:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'27 Jun 2026 21:00 local'},
+  {id:71,stage:'Групова фаза',group:'K',home:'Colombia',away:'Portugal',date:'2026-06-27T23:30:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'27 Jun 2026 19:30 local'},
+  {id:72,stage:'Групова фаза',group:'K',home:'Congo DR',away:'Uzbekistan',date:'2026-06-27T23:30:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'27 Jun 2026 19:30 local'},
+  {id:73,stage:'1/16-финал',home:'Group A Runners Up',away:'Group B Runners Up',date:'2026-06-28T19:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'28 Jun 2026 12:00 local'},
+  {id:74,stage:'1/16-финал',home:'Group E Winners',away:'Best 3rd Place',date:'2026-06-29T20:30:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'29 Jun 2026 16:30 local'},
+  {id:75,stage:'1/16-финал',home:'Group F Winners',away:'Group C Runners Up',date:'2026-06-30T00:00:00Z',city:'Monterrey',venue:'Estadio BBVA',displayDate:'29 Jun 2026 19:00 local'},
+  {id:76,stage:'1/16-финал',home:'Group C Winners',away:'Group F Runners Up',date:'2026-06-29T18:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'29 Jun 2026 12:00 local'},
+  {id:77,stage:'1/16-финал',home:'Group I Winners',away:'Best 3rd Place',date:'2026-06-30T21:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'30 Jun 2026 17:00 local'},
+  {id:78,stage:'1/16-финал',home:'Group E Runners Up',away:'Group I Runners Up',date:'2026-06-30T18:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'30 Jun 2026 13:00 local'},
+  {id:79,stage:'1/16-финал',home:'Group A Winners',away:'Best 3rd Place',date:'2026-07-01T02:00:00Z',city:'Mexico City',venue:'Estadio Azteca',displayDate:'30 Jun 2026 19:00 local'},
+  {id:80,stage:'1/16-финал',home:'Group L Winners',away:'Best 3rd Place',date:'2026-07-01T16:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'1 Jul 2026 12:00 local'},
+  {id:81,stage:'1/16-финал',home:'Group D Winners',away:'Best 3rd Place',date:'2026-07-02T00:00:00Z',city:'San Francisco Bay Area',venue:"Levi's Stadium",displayDate:'1 Jul 2026 17:00 local'},
+  {id:82,stage:'1/16-финал',home:'Group G Winners',away:'Best 3rd Place',date:'2026-07-01T23:00:00Z',city:'Seattle',venue:'Lumen Field',displayDate:'1 Jul 2026 16:00 local'},
+  {id:83,stage:'1/16-финал',home:'Group K Runners Up',away:'Group L Runners Up',date:'2026-07-02T23:00:00Z',city:'Toronto',venue:'BMO Field',displayDate:'2 Jul 2026 19:00 local'},
+  {id:84,stage:'1/16-финал',home:'Group H Winners',away:'Group J Runners Up',date:'2026-07-02T19:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'2 Jul 2026 12:00 local'},
+  {id:85,stage:'1/16-финал',home:'Group B Winners',away:'Best 3rd Place',date:'2026-07-03T03:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'2 Jul 2026 20:00 local'},
+  {id:86,stage:'1/16-финал',home:'Group J Winners',away:'Group H Runners Up',date:'2026-07-03T22:00:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'3 Jul 2026 18:00 local'},
+  {id:87,stage:'1/16-финал',home:'Group K Winners',away:'Best 3rd Place',date:'2026-07-04T01:30:00Z',city:'Kansas City',venue:'Arrowhead Stadium',displayDate:'3 Jul 2026 20:30 local'},
+  {id:88,stage:'1/16-финал',home:'Group D Runners Up',away:'Group G Runners Up',date:'2026-07-03T19:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'3 Jul 2026 13:00 local'},
+  {id:89,stage:'1/8-финал',home:'Winner Match 74',away:'Winner Match 77',date:'2026-07-04T21:00:00Z',city:'Philadelphia',venue:'Lincoln Financial Field',displayDate:'4 Jul 2026 17:00 local'},
+  {id:90,stage:'1/8-финал',home:'Winner Match 73',away:'Winner Match 75',date:'2026-07-04T18:00:00Z',city:'Houston',venue:'NRG Stadium',displayDate:'4 Jul 2026 12:00 local'},
+  {id:91,stage:'1/8-финал',home:'Winner Match 76',away:'Winner Match 78',date:'2026-07-05T20:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'5 Jul 2026 16:00 local'},
+  {id:92,stage:'1/8-финал',home:'Winner Match 79',away:'Winner Match 80',date:'2026-07-06T00:00:00Z',city:'Mexico City',venue:'Estadio Azteca',displayDate:'5 Jul 2026 18:00 local'},
+  {id:93,stage:'1/8-финал',home:'Winner Match 83',away:'Winner Match 84',date:'2026-07-06T19:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'6 Jul 2026 14:00 local'},
+  {id:94,stage:'1/8-финал',home:'Winner Match 81',away:'Winner Match 82',date:'2026-07-07T00:00:00Z',city:'Seattle',venue:'Lumen Field',displayDate:'6 Jul 2026 17:00 local'},
+  {id:95,stage:'1/8-финал',home:'Winner Match 86',away:'Winner Match 88',date:'2026-07-07T16:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'7 Jul 2026 12:00 local'},
+  {id:96,stage:'1/8-финал',home:'Winner Match 85',away:'Winner Match 87',date:'2026-07-07T20:00:00Z',city:'Vancouver',venue:'BC Place',displayDate:'7 Jul 2026 13:00 local'},
+  {id:97,stage:'Четвъртфинал',home:'Winner Match 89',away:'Winner Match 90',date:'2026-07-09T20:00:00Z',city:'Boston',venue:'Gillette Stadium',displayDate:'9 Jul 2026 16:00 local'},
+  {id:98,stage:'Четвъртфинал',home:'Winner Match 93',away:'Winner Match 94',date:'2026-07-10T19:00:00Z',city:'Los Angeles',venue:'SoFi Stadium',displayDate:'10 Jul 2026 12:00 local'},
+  {id:99,stage:'Четвъртфинал',home:'Winner Match 91',away:'Winner Match 92',date:'2026-07-11T21:00:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'11 Jul 2026 17:00 local'},
+  {id:100,stage:'Четвъртфинал',home:'Winner Match 95',away:'Winner Match 96',date:'2026-07-12T01:00:00Z',city:'Kansas City',venue:'Arrowhead Stadium',displayDate:'11 Jul 2026 20:00 local'},
+  {id:101,stage:'Полуфинал',home:'Winner Match 97',away:'Winner Match 98',date:'2026-07-14T19:00:00Z',city:'Dallas',venue:'AT&T Stadium',displayDate:'14 Jul 2026 14:00 local'},
+  {id:102,stage:'Полуфинал',home:'Winner Match 99',away:'Winner Match 100',date:'2026-07-15T19:00:00Z',city:'Atlanta',venue:'Mercedes-Benz Stadium',displayDate:'15 Jul 2026 15:00 local'},
+  {id:103,stage:'Трето място',home:'Loser Match 101',away:'Loser Match 102',date:'2026-07-18T21:00:00Z',city:'Miami',venue:'Hard Rock Stadium',displayDate:'18 Jul 2026 17:00 local'},
+  {id:104,stage:'Финал',home:'Winner Match 101',away:'Winner Match 102',date:'2026-07-19T19:00:00Z',city:'New York/New Jersey',venue:'MetLife Stadium',displayDate:'19 Jul 2026 15:00 local'}
+];
+
+const state = {
+  selectedMatchId: 1,
+  selectedMarket: '1',
+  filters: { stage: 'Всички', group: 'Всички', city: 'Всички', q: '' },
+  oddsMap: new Map(),
+  bookmakerMap: new Map()
+};
+
+const $ = id => document.getElementById(id);
+const formatMoney = v => new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR'}).format(v || 0);
+const formatPct = v => `${((v || 0)*100).toFixed(2)}%`;
+const normalizeName = (name='') => name.toLowerCase().replace(/korea republic/g,'south korea').replace(/côte d’ivoire|cote d'ivoire/g,'ivory coast').replace(/usa/g,'united states').replace(/turkiye/g,'türkiye').trim();
+const matchKey = (home,away) => `${normalizeName(home)}__${normalizeName(away)}`;
+const currentMatch = () => matches.find(m=>m.id===state.selectedMatchId) || matches[0];
+const avg = arr => arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length) : null;
+
+function populateFilters(){
+  const stages = ['Всички', ...new Set(matches.map(m=>m.stage))];
+  const groups = ['Всички', ...new Set(matches.map(m=>m.group).filter(Boolean))];
+  const cities = ['Всички', ...new Set(matches.map(m=>m.city))];
+  [['filterStage',stages],['filterGroup',groups],['filterCity',cities]].forEach(([id, vals])=>{
+    $(id).innerHTML = vals.map(v=>`<option value="${v}">${v}</option>`).join('');
+  });
+}
+
+function getFilteredMatches(){
+  const {stage,group,city,q} = state.filters;
+  return matches.filter(m=>{
+    const okStage = stage==='Всички' || m.stage===stage;
+    const okGroup = group==='Всички' || (m.group||'')===group;
+    const okCity = city==='Всички' || m.city===city;
+    const hay = `${m.id} ${m.stage} ${m.group||''} ${m.home} ${m.away} ${m.city} ${m.venue}`.toLowerCase();
+    const okQ = !q || hay.includes(q.toLowerCase());
+    return okStage && okGroup && okCity && okQ;
+  });
+}
+
+function populateMatchSelect(list){
+  const selectedStillVisible = list.some(m=>m.id===state.selectedMatchId);
+  if(!selectedStillVisible && list[0]) state.selectedMatchId = list[0].id;
+  $('matchSelect').innerHTML = list.map(m=>`<option value="${m.id}">#${m.id} • ${m.stage}${m.group ? ' • ' + m.group : ''} • ${m.home} vs ${m.away}</option>`).join('');
+  $('matchSelect').value = String(state.selectedMatchId);
+}
+
+function aggregateOddsForEvent(event, localMatch){
+  const out = {'1':[], 'X':[], '2':[]};
+  const breakdown = [];
+  (event.bookmakers || []).forEach(bookmaker => {
+    const row = { bookmaker: bookmaker.title || bookmaker.key || 'Unknown', '1': null, 'X': null, '2': null, updatedAt: bookmaker.last_update || event.commence_time || null };
+    (bookmaker.markets || []).forEach(market => {
+      if(market.key !== 'h2h') return;
+      (market.outcomes || []).forEach(outcome => {
+        const n = normalizeName(outcome.name || '');
+        const p = Number(outcome.price);
+        if(n === normalizeName(localMatch.home)){ row['1'] = p; out['1'].push(p); }
+        else if(n === normalizeName(localMatch.away)){ row['2'] = p; out['2'].push(p); }
+        else if(n === 'draw'){ row['X'] = p; out['X'].push(p); }
+      });
+    });
+    breakdown.push(row);
+  });
+  return {
+    agg: { '1': avg(out['1']), 'X': avg(out['X']), '2': avg(out['2']), sourceCount: breakdown.length },
+    breakdown
+  };
+}
+
+async function fetchOdds(){
+  $('apiStatus').textContent = 'API: обновяване...';
+  try {
+    const url = `${PROXY_BASE}?sport=${encodeURIComponent(SPORT_KEY)}&regions=us,eu,uk,au&markets=h2h&oddsFormat=decimal&dateFormat=iso`; 
+    const res = await fetch(url);
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const liveMap = new Map();
+    const bookMap = new Map();
+    data.forEach(event => {
+      const directKey = matchKey(event.home_team, event.away_team);
+      const reverseKey = matchKey(event.away_team, event.home_team);
+      const local = matches.find(m => matchKey(m.home,m.away)===directKey || matchKey(m.home,m.away)===reverseKey);
+      if(!local) return;
+      const {agg, breakdown} = aggregateOddsForEvent(event, local);
+      liveMap.set(local.id, agg);
+      bookMap.set(local.id, breakdown);
+    });
+    matches.forEach(m=>{ if(!liveMap.has(m.id)) liveMap.set(m.id, {'1':null,'X':null,'2':null,sourceCount:0}); if(!bookMap.has(m.id)) bookMap.set(m.id, []); });
+    state.oddsMap = liveMap;
+    state.bookmakerMap = bookMap;
+    $('apiStatus').textContent = 'API: активна връзка';
+    $('updateStatus').textContent = `Обновяване: ${new Date().toLocaleString('bg-BG')}`;
+    renderAll();
+  } catch(err){
+    console.error(err);
+    $('apiStatus').textContent = 'API: грешка';
+    $('updateStatus').textContent = `Последен опит: ${new Date().toLocaleString('bg-BG')}`;
+    renderAll();
+  }
+}
+
+function computeProbability(match, market, odds){
+  if(match.isOpening) return { probability: openerProb[market], method: 'Исторически opener модел (7 домакин, 3 равни, 0 гост)' };
+  if(odds && odds[market]) return { probability: 1 / odds[market], method: 'Имплицитна вероятност от odds' };
+  return { probability: 0, method: 'Няма наличен odds feed' };
+}
+
+function renderMetrics(filtered){
+  const oddsRows = filtered.map(m => state.oddsMap.get(m.id) || {});
+  const a1 = avg(oddsRows.map(o=>o['1']).filter(Boolean));
+  const aX = avg(oddsRows.map(o=>o['X']).filter(Boolean));
+  const a2 = avg(oddsRows.map(o=>o['2']).filter(Boolean));
+  $('visibleMatches').textContent = filtered.length;
+  $('rowsStatus').textContent = `Редове: ${filtered.length}`;
+  $('avg1').textContent = a1 ? a1.toFixed(2) : '—';
+  $('avgX').textContent = aX ? aX.toFixed(2) : '—';
+  $('avg2').textContent = a2 ? a2.toFixed(2) : '—';
+}
+
+function renderTable(filtered){
+  const tbody = $('matchesBody');
+  tbody.innerHTML = filtered.map(m=>{
+    const odds = state.oddsMap.get(m.id) || {};
+    return `<tr class="clickable ${m.id===state.selectedMatchId?'active':''}" data-id="${m.id}">
+      <td>${m.id}</td><td>${m.stage}</td><td>${m.group || '—'}</td><td><strong>${m.home}</strong><div class="muted">vs ${m.away}</div></td><td>${m.city}</td>
+      <td class="mono">${odds['1'] ? odds['1'].toFixed(2) : '—'}</td><td class="mono">${odds['X'] ? odds['X'].toFixed(2) : '—'}</td><td class="mono">${odds['2'] ? odds['2'].toFixed(2) : '—'}</td><td>${odds.sourceCount || 0}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="9" class="empty">Няма мачове по текущите филтри.</td></tr>`;
+  [...tbody.querySelectorAll('tr[data-id]')].forEach(tr=>tr.addEventListener('click',()=>{ state.selectedMatchId = Number(tr.dataset.id); $('matchSelect').value = String(state.selectedMatchId); renderSelected(); renderTable(filtered); renderBookmakers(); }));
+}
+
+function renderSelected(){
+  const match = currentMatch();
+  const odds = state.oddsMap.get(match.id) || {'1':null,'X':null,'2':null,sourceCount:0};
+  $('selHome').textContent = `${match.home} • ${odds['1'] ? odds['1'].toFixed(2) : '—'}`;
+  $('selDraw').textContent = odds['X'] ? odds['X'].toFixed(2) : '—';
+  $('selAway').textContent = `${match.away} • ${odds['2'] ? odds['2'].toFixed(2) : '—'}`;
+  const selectedOdd = odds[state.selectedMarket];
+  $('lockedOdd').value = selectedOdd ? selectedOdd.toFixed(2) : 'Няма odds';
+  $('bookmakerField').value = `${odds.sourceCount || 0} източника`;
+  const stake = Math.max(0, Number($('stakeInput').value || 0));
+  const probData = computeProbability(match, state.selectedMarket, odds);
+  $('probabilityField').value = formatPct(probData.probability);
+  const net = selectedOdd ? stake * (selectedOdd - 1) : 0;
+  const total = selectedOdd ? stake * selectedOdd : 0;
+  const roi = selectedOdd && stake ? net / stake : 0;
+  const ev = selectedOdd ? (probData.probability * net) - ((1-probData.probability) * stake) : 0;
+  $('netProfit').textContent = selectedOdd ? formatMoney(net) : '—';
+  $('roi').textContent = selectedOdd ? formatPct(roi) : '—';
+  $('ev').textContent = selectedOdd ? formatMoney(ev) : '—';
+  $('totalReturn').textContent = selectedOdd ? formatMoney(total) : '—';
+  $('hitProb').textContent = formatPct(probData.probability);
+  $('probMethod').textContent = probData.method;
+  $('selectedMeta').textContent = `#${match.id} • ${match.stage}${match.group ? ' • Група ' + match.group : ''} • ${match.displayDate} • ${match.city} • ${match.venue}`;
+}
+
+function renderBookmakers(){
+  const match = currentMatch();
+  const items = state.bookmakerMap.get(match.id) || [];
+  const panel = $('bookmakersPanel');
+  if(!items.length){ panel.innerHTML = '<div class="empty">Няма bookmaker breakdown за избрания мач към момента.</div>'; return; }
+  const best = Math.max(...items.map(i=>i[state.selectedMarket] || 0));
+  panel.innerHTML = items.sort((a,b)=>(b[state.selectedMarket]||0)-(a[state.selectedMarket]||0)).map(item=>{
+    const current = item[state.selectedMarket] || 0;
+    const ratio = best ? (current / best) * 100 : 0;
+    return `<div class="book-card">
+      <div class="book-head"><strong>${item.bookmaker}</strong><span class="eyebrow">${current && current===best ? 'Най-добра цена' : 'Live bookmaker'}</span></div>
+      <div class="grid-3">
+        <div><div class="muted">1</div><div class="mono" style="font-size:1.15rem;font-weight:700">${item['1'] ? item['1'].toFixed(2) : '—'}</div></div>
+        <div><div class="muted">X</div><div class="mono" style="font-size:1.15rem;font-weight:700">${item['X'] ? item['X'].toFixed(2) : '—'}</div></div>
+        <div><div class="muted">2</div><div class="mono" style="font-size:1.15rem;font-weight:700">${item['2'] ? item['2'].toFixed(2) : '—'}</div></div>
+      </div>
+      <div style="margin-top:.75rem" class="scorebar"><span style="width:${ratio}%"></span></div>
+      <div class="footer-note" style="margin-top:.45rem">Оценка за текущ пазар ${state.selectedMarket}: ${ratio.toFixed(1)}% от най-добрата намерена цена.</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAll(){
+  const filtered = getFilteredMatches();
+  populateMatchSelect(filtered);
+  renderMetrics(filtered);
+  renderTable(filtered);
+  renderSelected();
+  renderBookmakers();
+}
+
+function setMarket(market){
+  state.selectedMarket = market;
+  document.querySelectorAll('.market-btn').forEach(btn=>btn.classList.toggle('active', btn.dataset.market===market));
+  renderSelected();
+  renderBookmakers();
+}
+
+function exportRows(){
+  const filtered = getFilteredMatches();
+  return filtered.map(m=>{
+    const odds = state.oddsMap.get(m.id) || {};
+    return {
+      match_id: m.id,
+      stage: m.stage,
+      group: m.group || '',
+      home: m.home,
+      away: m.away,
+      city: m.city,
+      venue: m.venue,
+      display_date: m.displayDate,
+      odds_1_avg: odds['1'] ? Number(odds['1'].toFixed(2)) : '',
+      odds_x_avg: odds['X'] ? Number(odds['X'].toFixed(2)) : '',
+      odds_2_avg: odds['2'] ? Number(odds['2'].toFixed(2)) : '',
+      bookmakers_count: odds.sourceCount || 0
+    };
+  });
+}
+
+function exportCSV(){
+  const rows = exportRows();
+  const headers = Object.keys(rows[0] || {match_id:'',stage:'',group:'',home:'',away:'',city:'',venue:'',display_date:'',odds_1_avg:'',odds_x_avg:'',odds_2_avg:'',bookmakers_count:''});
+  const csv = [headers.join(',')].concat(rows.map(r=>headers.map(h=>`"${String(r[h] ?? '').replaceAll('"','""')}"`).join(','))).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'world-cup-2026-odds-export.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+function exportXLSX(){
+  const rows = exportRows();
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, 'Matches');
+  const bmRows = [];
+  matches.forEach(m=>{
+    const books = state.bookmakerMap.get(m.id) || [];
+    books.forEach(b=>bmRows.push({match_id:m.id, match:`${m.home} vs ${m.away}`, bookmaker:b.bookmaker, odds_1:b['1']||'', odds_x:b['X']||'', odds_2:b['2']||'', selected_market:state.selectedMarket, score_vs_best_selected_market:b[state.selectedMarket]||''}));
+  });
+  const ws2 = XLSX.utils.json_to_sheet(bmRows);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Bookmakers');
+  XLSX.writeFile(wb, 'world-cup-2026-odds-export.xlsx');
+}
+
+function initEvents(){
+  $('filterStage').addEventListener('change', e=>{ state.filters.stage = e.target.value; renderAll(); });
+  $('filterGroup').addEventListener('change', e=>{ state.filters.group = e.target.value; renderAll(); });
+  $('filterCity').addEventListener('change', e=>{ state.filters.city = e.target.value; renderAll(); });
+  $('searchBox').addEventListener('input', e=>{ state.filters.q = e.target.value; renderAll(); });
+  $('resetFilters').addEventListener('click', ()=>{ state.filters = { stage:'Всички', group:'Всички', city:'Всички', q:'' }; $('filterStage').value='Всички'; $('filterGroup').value='Всички'; $('filterCity').value='Всички'; $('searchBox').value=''; renderAll(); });
+  $('matchSelect').addEventListener('change', e=>{ state.selectedMatchId = Number(e.target.value); renderSelected(); renderBookmakers(); const filtered = getFilteredMatches(); renderTable(filtered); });
+  $('stakeInput').addEventListener('input', renderSelected);
+  document.querySelectorAll('.market-btn').forEach(btn=>btn.addEventListener('click',()=>setMarket(btn.dataset.market)));
+  $('refreshBtn').addEventListener('click', fetchOdds);
+  $('exportCsvBtn').addEventListener('click', exportCSV);
+  $('exportXlsxBtn').addEventListener('click', exportXLSX);
+  $('themeToggle').addEventListener('click', ()=>{ const html=document.documentElement; const next=html.getAttribute('data-theme')==='dark'?'light':'dark'; html.setAttribute('data-theme',next); $('themeToggle').textContent = next==='dark' ? '☀️' : '🌙'; });
+}
+
+populateFilters();
+initEvents();
+renderAll();
+fetchOdds();
+setInterval(fetchOdds, REFRESH_MS);
+</script>
+</body>
+</html>
